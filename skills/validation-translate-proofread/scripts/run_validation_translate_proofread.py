@@ -628,6 +628,44 @@ def flag_missing_applications_for_review(path):
     return module.flag_missing_applications(path)
 
 
+VALIDATION_DELIVERY_HEADERS = {
+    "Actions": ("uuid", "cn_name", "en_name", "cn_desc", "en_desc", "cn_notes", "en_notes"),
+    "Sequences": ("uuid", "cn_name", "en_name", "cn_desc", "en_desc"),
+    "Pipelines": ("uuid", "cn_name", "en_name", "cn_desc", "en_desc"),
+    "Email": ("uuid", "cn_subject", "en_subject", "cn_body", "en_body"),
+}
+VALIDATION_SOURCE_ONLY_HEADERS = {"vid", "name", "desc", "notes", "created"}
+
+
+def prepare_validation_delivery_columns(wb):
+    """Remove known source-only columns from delivery sheets without touching the input."""
+    removed = {}
+    for sheet_name, expected in VALIDATION_DELIVERY_HEADERS.items():
+        if sheet_name not in wb.sheetnames:
+            continue
+        ws = wb[sheet_name]
+        headers = [ws.cell(1, col).value for col in range(1, ws.max_column + 1)]
+        present = [header for header in headers if header is not None]
+        missing = [header for header in expected if present.count(header) != 1]
+        unknown = [header for header in present if header not in expected and header not in VALIDATION_SOURCE_ONLY_HEADERS]
+        populated_unnamed = [col for col, header in enumerate(headers, 1) if header is None and any(ws.cell(row, col).value is not None for row in range(2, ws.max_row + 1))]
+        if missing or unknown or populated_unnamed or [header for header in present if header in expected] != list(expected):
+            raise ValueError(f"Unexpected validation delivery schema in {sheet_name}: missing/duplicate={missing}, unknown={unknown}, unnamed_columns={populated_unnamed}, headers={present}")
+        if ws.tables or ws.merged_cells.ranges:
+            raise ValueError(f"Cannot safely remove source columns from {sheet_name} with tables or merged cells")
+        removed[sheet_name] = [header for header in present if header in VALIDATION_SOURCE_ONLY_HEADERS]
+        for col in range(len(headers), 0, -1):
+            if headers[col - 1] in VALIDATION_SOURCE_ONLY_HEADERS or headers[col - 1] is None:
+                ws.delete_cols(col)
+        if ws.auto_filter.ref:
+            from openpyxl.utils import get_column_letter
+            ws.auto_filter.ref = f"A1:{get_column_letter(len(expected))}{ws.max_row}"
+        actual = [ws.cell(1, col).value for col in range(1, ws.max_column + 1)]
+        if actual != list(expected):
+            raise ValueError(f"Validation delivery header check failed in {sheet_name}: {actual}")
+    return removed
+
+
 def export_bilingual(session, api_base, project_id, input_path, output_path):
     project = get_json(session, f"{api_base}/api/project/{project_id}", "Fetch project chunks for export")
     chunks = project.get("chunks") or []
@@ -666,9 +704,10 @@ def export_bilingual(session, api_base, project_id, input_path, output_path):
         wb[sheet].cell(int(row), target_col).value = translated
         applied += 1
 
+    removed_columns = prepare_validation_delivery_columns(wb)
     output_path.parent.mkdir(parents=True, exist_ok=True)
     wb.save(output_path)
-    return {"applied_chunks": applied, "skipped_chunks": skipped}
+    return {"applied_chunks": applied, "skipped_chunks": skipped, "removed_source_columns": removed_columns}
 
 
 def _split_note_reference_block(text, markers):

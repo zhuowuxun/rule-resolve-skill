@@ -174,6 +174,7 @@ If the same source header appears at different column indexes across sheets, inc
 - In `Malicious File Transfer` titles, normalize attack/file-type descriptors to Title Case while leaving action/variant fields lowercase: `Malicious Remote Access Tool, download, variant -7`; `Malicious Download Script, download, variant -34`; `Malicious Windows Installer Package, download, variant -9`.
 - In validation English titles, normalize redundant loader malware nouns: `Loader Malware` -> `Loader`.
 - If the standardized Chinese row contains an English ransomware family/group name plus `勒索软件`, preserve that name in English output and do not generalize it. For example, `GLOBAL GROUP 勒索软件` should be `GLOBAL GROUP ransomware`, not `Global ransomware` or `global ransomware`.
+- Translate `勒索组织` and `勒索团伙` as `Ransomware Group` in action and scenario titles. Preserve the actual group name and do not omit `Group`; for example, `Payload 勒索组织` is `Payload Ransomware Group`.
 - In vulnerability titles, keep vulnerability attributes attached to the vulnerability type. For example, translate `本地权限提升漏洞` as `Local Privilege Escalation Vulnerability`, not `Local, ..., Privilege Escalation Vulnerability`.
 - In vulnerability titles, translate `信息泄露漏洞` / `敏感信息泄露漏洞` as `Sensitive Data Exposure`; do not silently rewrite them to `Information Disclosure`.
 - In `Protected Sandbox` titles, translate bare `执行` as the noun `Execution`, not the verb `Execute`; keep `Execute` only for host-command-style imperative action titles.
@@ -205,6 +206,14 @@ Place outputs under `output/validation_runs/` unless the user requests another d
 
 - `<input-stem>_translated.xlsx`
 - `<input-stem>_translated_report.json`
+
+The final bilingual workbook must use the established validation delivery schema, in this exact order:
+
+- `Actions`: `uuid`, `cn_name`, `en_name`, `cn_desc`, `en_desc`, `cn_notes`, `en_notes`.
+- `Sequences` and `Pipelines`: `uuid`, `cn_name`, `en_name`, `cn_desc`, `en_desc`.
+- `Email`: `uuid`, `cn_subject`, `en_subject`, `cn_body`, `en_body`.
+
+Remove raw/source-only fields such as `vid`, `name`, `desc`, `notes`, and `created` from these delivery sheets. Keep them in the original and intermediate workbooks for traceability; never delete them from the source or platform project. Preserve UUIDs, row order, bilingual values, technical evidence, and intentional yellow review markings. After exporting, reopen the exact delivered workbook and verify the headers and order on each applicable sheet, with no extra populated columns. Do not silently discard unknown sheets or unusual fields that the user explicitly requested; flag a schema conflict for review instead.
 
 The report should include project id, chunk counts, translated counts, header counts, sampled rows, blocking issues, and ATT&CK bleed hits. Do not present the workbook as final unless both the validation script and independent QA pass.
 
