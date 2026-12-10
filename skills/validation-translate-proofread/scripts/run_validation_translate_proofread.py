@@ -27,7 +27,7 @@ DEFAULT_MAIN_SOURCE_HEADERS = ["cn_name", "cn_desc"]
 DEFAULT_EMAIL_SOURCE_HEADERS = ["cn_subject", "cn_body"]
 DEFAULT_NOTE_SOURCE_HEADER = "cn_notes"
 CN_RE = re.compile(r"[\u4e00-\u9fff]")
-URL_RE = re.compile(r"https?://\S+")
+URL_RE = re.compile(r"https?://[^\s<>\"，。；！？）]+")
 
 
 def parse_args():
