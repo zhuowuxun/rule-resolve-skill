@@ -36,7 +36,7 @@ URL_RE = re.compile(r"https?://[^\s<>\],\u3002\uff0c\uff1b\uff01\uff1f，。；�
 NIST_URL_RE = re.compile(r"https?://[^\s<>\]\u3002\uff0c\uff1b\uff01\uff1f，。；！？]*nist\.gov[^\s<>\]\u3002\uff0c\uff1b\uff01\uff1f，。；！？]*", re.IGNORECASE)
 MARKDOWN_LINK_RE = re.compile(r"\[.*?\]\((https?://[^)]+)\)")
 CVE_RE = re.compile(r"\bCVE[-\s]*(\d{4})[-\s]*(\d{4,})\b", re.IGNORECASE)
-VARIANT_RE = re.compile(r"(?i)(?:variant|变种|方法)\s*[-# ]?\s*(\d+)")
+VARIANT_RE = re.compile(r"(?i)(?:variant|变种|方法)\s*[-# ]?\s*(\d+)(?!\d|\.\d)")
 CAMPAIGN_CODE_RE = re.compile(r"\bCAMP\.\d{2,4}\.\d{2,4}\b", re.IGNORECASE)
 OS_TOKEN_RE = re.compile(
     r"(Windows Server \d{4}|Windows \d{1,2}|Windows|Ubuntu(?: \d+\.\d+)?|CentOS(?: \d+)?|Debian(?: \d+)?|Linux|macOS|Mac OS)"
@@ -1118,6 +1118,12 @@ def is_reference_url_context(text: str, start: int, end: int) -> bool:
     line_start = max(text.rfind("\n", 0, start), text.rfind("\r", 0, start), text.rfind("_x000D_", 0, start))
     line_prefix = text[line_start + 1:start] if line_start >= 0 else text[:start]
     if not line_prefix.strip():
+        return True
+    # A reference line can contain multiple comma-separated URLs. Later URLs
+    # are references only when the line prefix contains URLs and separators,
+    # not descriptive prose or a behavioral IOC.
+    without_urls = URL_RE.sub("", line_prefix)
+    if without_urls != line_prefix and re.fullmatch(r"[\s,，;；|]*", without_urls):
         return True
     return False
 
