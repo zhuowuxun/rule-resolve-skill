@@ -623,6 +623,7 @@ def normalize_attack_text(text: str) -> str:
 
     normalized = re.sub(r"https?://[^\s，。；）)]+", protect, normalized, flags=re.IGNORECASE)
     # Relative paths can contain case-sensitive directory names such as api.
+    normalized = re.sub(r"(?<![A-Za-z0-9_/])(?:[A-Za-z0-9_.-]+/)+[A-Za-z0-9_.-]+\.(?:php|aspx|ashx|jsp|ini|json|yaml|yml|xml|txt)\b", protect, normalized, flags=re.IGNORECASE)
     normalized = re.sub(r"(?<![A-Za-z0-9_/])(?:[A-Za-z0-9_.-]+/){2,}[A-Za-z0-9_.-]+", protect, normalized)
     # Preserve standalone query strings and their case-sensitive parameter values.
     normalized = re.sub(r"(?<![A-Za-z0-9_])\?[A-Za-z0-9_.~%-]+(?:=[A-Za-z0-9_.~%-]*)?(?:&[A-Za-z0-9_.~%-]+(?:=[A-Za-z0-9_.~%-]*)?)*", protect, normalized)
@@ -707,6 +708,7 @@ def normalize_software_description(text: str) -> str:
     normalized = clean_text(text)
     if not normalized:
         return normalized
+    normalized = re.sub(r"[，,]?在国内外[^。！？]{0,40}?(?:使用广泛|广泛使用)", "", normalized)
     normalized = normalized.replace("为企事业单位", "为企业")
     normalized = normalized.replace("面向企事业单位", "面向企业")
     normalized = normalized.replace("服务于企事业单位", "服务于企业")
@@ -988,6 +990,9 @@ def build_standardized_desc(
         endpoint = endpoint_override
     main_text, disclosure = split_disclosure_time(desc)
     sentences = split_sentences(main_text)
+    existing_intro = ""
+    if sentences and re.match(r"^此检测规则还原了针对.+的利用尝试[。！？]?$", sentences[0]):
+        existing_intro = sentences.pop(0).rstrip("。！？")
 
     software_sentences: List[str] = []
     attack_sentences: List[str] = []
@@ -1010,7 +1015,7 @@ def build_standardized_desc(
     attack_text = normalize_attack_text("".join(attack_sentences))
     attack_text = remove_redundant_attack_prefix(attack_text, product, endpoint, vuln)
     target = " ".join(part for part in (product, endpoint) if part).strip()
-    intro = build_desc_intro(target, vuln)
+    intro = existing_intro or build_desc_intro(target, vuln)
 
     parts: List[str] = [intro]
     if attack_text:

@@ -927,6 +927,13 @@ def audit_exported_workbook(output_path, manual_review_limit):
                 text = ws.cell(row, header_index[header]).value or ""
                 if not isinstance(text, str) or not text:
                     continue
+                if header == "desc_en" and re.search(
+                    r"\b(?:rule\s+simulate|(?:an?|to)\s+simulate\s+to|"
+                    r"adversary\s+Manageable|simulate\s+(?:the\s+request\s+parameter|dynamic\s+segments|a\s+path|reflection))\b",
+                    text,
+                    flags=re.IGNORECASE,
+                ):
+                    warnings.append({"row": row, "header": header, "issue": "suspect_dictionary_phrase", "text": text})
                 if CN_RE.search(text):
                     warnings.append({"row": row, "header": header, "issue": "contains_chinese", "text": text})
                 if re.search(r",(?=[A-Za-z/])", text):
