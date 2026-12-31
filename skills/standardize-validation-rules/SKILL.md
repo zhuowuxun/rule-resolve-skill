@@ -339,6 +339,15 @@ Read these only when needed:
 - Source/target-validator rules downloading vulnerability-bearing .html pages or JavaScript files are malicious file transfers. Preserve all source CVEs and versions; add the explicit file type to the title.
 - Scene subjects ending in 执行威胁/执行活动 or 恶意活动场景 should have one coherent 攻击活动 suffix.
 
+## 软件供应链安全动作标题
+
+每批 validation 标准化和标题校对都按工作表及 UUID 查源。逐条看动作的下载或传输对象，检查 AI Skills 文件（如 `SKILL.md`）、技能包、组织或命名空间发布的软件包、组件包及其关联样本。可用 PyPI、npm、Maven、NuGet、仓库名称等线索找候选，但须由同一条源名称或描述确认：该动作传输的对象就是恶意、被篡改的文件或包，或明确与之关联的样本。普通文件下载、仅在产品介绍中提到 PyPI、仅使用 pip 的漏洞，以及威胁组织投递的普通文件，保留各自已有分类。
+
+- 对符合条件的 `Actions` 使用 `软件供应链安全 - 恶意文件传输，<源包名或技能名>，<对象说明>，下载，变种 #n`。英文对应 `Software Supply Chain Security - Malicious File Transfer, <source name>, <artifact description>, download, variant -n`。类别后只有一个短横线，传输类型后用逗号。源动作没有变种号就省去整个变种段。保留实际传输方向。
+- 包本身、Skill 文件和包关联样本要区分。源文确认包内含凭证窃取程序时，对象可写“含凭证窃取程序的恶意 PyPI 包”；源文确认是关联后门样本时才写“恶意 PyPI 包关联后门样本”。AI Skills 文件采用同一结构，保留已知文件名、技能名和用途。包名大小写、命名空间（如 `@scope/name`）、文件名及变种编号均按源保留。没有证据的生态、载荷类型或文件扩展名不补写。
+- 已确认示例：`软件供应链安全 - 恶意文件传输，asyn-scan，恶意 PyPI 包关联后门样本，下载，变种 #1`。
+- 交付前重新打开最终工作簿，对每个确认的 UUID 检查中英文固定前缀、对象、传输方向和末尾变种号。已带新前缀时不重复添加。标题修订只改 `cn_name` 和 `en_name`。`Sequences` 关联同一软件包时仍按场景规则命名。
+
 ## Source-supported intake refinements
 - The bundled final refinement pass handles malicious AI model download titles, retaining the exact `.pt`, `.pth`, `.bin`, or `.ckpt` filename and putting the variant last. Keep the explicit reference in the description.
 - Infer download objects from concrete description evidence, including Java class files, DLL/trojan components, Shell scripts, mining programs, proxy/tunneling tools, and platform-specific executables. Never infer an extension that the source does not supply.
